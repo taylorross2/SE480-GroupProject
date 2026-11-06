@@ -1,0 +1,12 @@
+# Local secrets and environment settings
+.env
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python caches and generated test output
+__pycache__/
+
