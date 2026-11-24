@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in | Student Textbook and Item Exchange Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><a class="brand" href="login.html"><img src="logo.png" alt="St. Cloud State University logo"><span>Student Textbook and Item Exchange Marketplace</span></a></header>
+  <main>
+    <h1>Log in</h1>
+    <div id="msg" role="status"></div>
+    <form id="f">
+      <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="btn">Log in</button>
+    </form>
+    <p class="meta">New here? <a href="registration.html">Create an account</a></p>
+  </main>
+  <script type="module">
+    import { login, showMessage, HOME_PAGE } from "./auth.js";
+    const box = document.getElementById("msg");
+    document.getElementById("f").onsubmit = async (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      try {
+        const data = await login(d.email.trim(), d.password);
+        sessionStorage.setItem("token", data.access_token ?? ""); // TODO: match what the backend actually returns
+        location.href = HOME_PAGE;
+      } catch (err) { showMessage(box, err.message, true); }
+    };
+  </script>
+</body>
+</html>
