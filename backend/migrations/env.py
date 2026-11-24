@@ -4,8 +4,9 @@ from alembic import context
 
 from database import Base, engine
 
-# we will not reference User, but must load it to include its metadata.
+# we will not reference the model, but must load it to include its metadata.
 from models.user import User
+from models.email_verification_token import EmailVerificationToken
 from config import settings
 
 config = context.config
