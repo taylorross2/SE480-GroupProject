@@ -14,3 +14,12 @@ class UserCreate(BaseModel):
         if isinstance(value, str):
             return value.strip()
         return value
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        split_email = value.split("@")
+
+        if split_email[1] == "go.stcloudstate.edu":
+            return value
+        raise ValueError("Use your student email ending in @go.stcloudstate.edu")
