@@ -23,3 +23,6 @@ class UserCreate(BaseModel):
         if split_email[1] == "go.stcloudstate.edu":
             return value
         raise ValueError("Use your student email ending in @go.stcloudstate.edu")
+
+class RegistrationResponse(BaseModel):
+    message: str
