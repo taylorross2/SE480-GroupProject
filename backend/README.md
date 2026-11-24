@@ -5,12 +5,10 @@ authorization, and database access.
 
 ## Current status
 
-Initial FastAPI setup is complete.
-
-Currently implemented and manually verified:
-- The development server starts locally.
-- GET /health returns {"status":"ok"}.
-- Interactive API documentation is available at /docs.
+- Initial FastAPI setup is complete.
+- Established database connection.
+- Created user model.
+- Set up Alembic and created users table.
 
 ## Technologies
 
@@ -18,22 +16,11 @@ Currently implemented and manually verified:
 - FastAPI
 - venv and pip for local environment and dependency management
 
-Planned:
-- PostgreSQL
-- SQLAlchemy
-- Database migrations
-
 ## Local setup
 
 Run the following commands from the repository root.
 
 ### 1. Create a virtual environment
-
-WSL:
-
-```bash
-python3 -m venv .venv
-```
 
 Windows:
 
@@ -42,12 +29,6 @@ python -m venv .venv
 ```
 
 ### 2. Activate the environment
-
-WSL:
-
-```bash
-source .venv/bin/activate
-```
 
 Windows PowerShell:
 
@@ -112,18 +93,6 @@ Before implementing a feature, agree on:
 
 Document the frontend's development address and configure CORS if the
 frontend and backend run on different origins.
-
-## Configuration and database setup
-
-Database, email delivery, and authentication configuration are pending.
-
-When introduced:
-- Document required environment variables in an .env.example file
-  containing placeholders only.
-- Keep actual credentials and secret keys out of Git.
-- Document the PostgreSQL version and local database setup.
-- Document commands for applying database migrations.
-- Use safe sample data rather than real student information.
 
 ## Planned testing priorities
 
