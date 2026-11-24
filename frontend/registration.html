@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up | Student Textbook and Item Exchange Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><a class="brand" href="login.html"><img src="logo.png" alt="St. Cloud State University logo"><span>Student Textbook and Item Exchange Marketplace</span></a></header>
+  <main id="main">
+    <h1>Create your account</h1>
+    <div id="msg" role="status"></div>
+    <form id="f">
+      <label>First name<input name="first_name" required autocomplete="given-name"></label>
+      <label>Last name<input name="last_name" required autocomplete="family-name"></label>
+      <label>Campus email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Password (at least 8 characters)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <label>Confirm password<input name="confirm" type="password" required autocomplete="new-password"></label>
+      <button class="btn">Sign up</button>
+    </form>
+    <p class="meta">Already have an account? <a href="login.html">Back to log in</a></p>
+  </main>
+  <script type="module">
+    import { register, showMessage, USE_MOCK, CAMPUS_DOMAIN } from "./auth.js";
+    const box = document.getElementById("msg");
+    const form = document.getElementById("f");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector("button");
+      if (btn.disabled) return; // ignore repeated submissions while waiting
+      const d = Object.fromEntries(new FormData(form));
+      const info = { first_name: d.first_name.trim(), last_name: d.last_name.trim(), email: d.email.trim(), password: d.password };
+      if (!info.first_name || !info.last_name) return showMessage(box, "Enter your first and last name.", true);
+      if (!info.email.toLowerCase().endsWith(CAMPUS_DOMAIN)) return showMessage(box, "Use your campus email address (ends in " + CAMPUS_DOMAIN + ").", true);
+      if (info.password.length < 8) return showMessage(box, "Password must be at least 8 characters.", true);
+      if (d.password !== d.confirm) return showMessage(box, "Passwords do not match.", true);
+      const label = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Signing up\u2026";
+      try {
+        const data = await register(info); // confirm password is NOT sent
+        const main = document.getElementById("main");
+        main.replaceChildren();
+        const h = document.createElement("h1"); h.textContent = "Check your email.";
+        const p = document.createElement("p"); p.textContent = "We sent a verification link to " + info.email + ". Open it to finish creating your account.";
+        main.append(h, p);
+        if (USE_MOCK && data.mock_verify_link) { // mock only: stands in for the email
+          const a = document.createElement("a"); a.href = data.mock_verify_link; a.textContent = "Mock email: open verification link";
+          main.append(a);
+        }
+      } catch (err) {
+        showMessage(box, err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
+    };
+  </script>
+</body>
+</html>
