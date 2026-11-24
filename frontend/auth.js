@@ -31,17 +31,32 @@ export const login = (email, password) => post("/auth/login", { email, password 
 export const register = (info) => post("/auth/register", info); // { first_name, last_name, email, password }
 export const verifyEmail = (token) => post("/auth/verify-email", { token });
 
+// Logs in and stores the token, but only if the server really sent a non-empty access_token.
+export async function loginAndStore(email, password) {
+  const data = await login(email, password);
+  const token = data && data.access_token;
+  if (typeof token !== "string" || !token.trim()) throw new Error("Login failed: the server did not send a valid login token. Please try again.");
+  sessionStorage.setItem("token", token); // TODO: confirm with backend how the token should be stored and sent
+}
+
 // ---------------- MOCK (delete once the real backend is connected) ----------------
+// Fake test accounts live in the code, so no password the user types is ever saved anywhere.
+const DUMMY_ACCOUNTS = {
+  "student@campus.edu": { password: "password1", verified: true },
+  "unverified@campus.edu": { password: "password1", verified: false },
+  "notoken@campus.edu": { password: "password1", verified: true, noToken: true }, // simulates a bad server reply
+};
+
 async function mock(path, body) {
   await new Promise((r) => setTimeout(r, 200));
-  // A ready-made verified demo account lets you test the login page on its own.
-  const demo = [{ first_name: "Demo", last_name: "Student", email: "student@campus.edu", password: "password1", token: "demo", verified: true }];
-  const users = JSON.parse(localStorage.getItem("mock_auth_users") || JSON.stringify(demo));
+  const users = JSON.parse(localStorage.getItem("mock_auth_users") || "[]");
+  users.forEach((u) => delete u.password); // scrub anything saved by an older version
   const save = () => localStorage.setItem("mock_auth_users", JSON.stringify(users));
   if (path === "/auth/register") {
     if (users.some((u) => u.email === body.email.toLowerCase())) throw new Error("That email is already registered.");
+    const { password, ...safe } = body; // the password is dropped, never stored
     const token = crypto.randomUUID();
-    users.push({ ...body, email: body.email.toLowerCase(), token, verified: false }); save();
+    users.push({ ...safe, email: body.email.toLowerCase(), token, verified: false }); save();
     const link = new URL("verify-email.html?token=" + token, location.href).href;
     console.log("MOCK verification email link:", link);
     return { message: "Check your email.", mock_verify_link: link };
@@ -53,10 +68,10 @@ async function mock(path, body) {
     return { message: "Your email is verified." };
   }
   if (path === "/auth/login") {
-    const u = users.find((x) => x.email === body.email.toLowerCase() && x.password === body.password);
-    if (!u) throw new Error("Email or password is incorrect.");
-    if (!u.verified) throw new Error("Please verify your email first.");
-    return { access_token: "mock-token" };
+    const acct = DUMMY_ACCOUNTS[body.email.toLowerCase()];
+    if (!acct || acct.password !== body.password) throw new Error("Email or password is incorrect.");
+    if (!acct.verified) throw new Error("Please verify your email first.");
+    return acct.noToken ? { access_token: "" } : { access_token: "mock-token" };
   }
   throw new Error("Unknown mock route");
 }

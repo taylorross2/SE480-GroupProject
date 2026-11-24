@@ -19,16 +19,26 @@
     <p class="meta">New here? <a href="registration.html">Create an account</a></p>
   </main>
   <script type="module">
-    import { login, showMessage, HOME_PAGE } from "./auth.js";
+    import { loginAndStore, showMessage, HOME_PAGE } from "./auth.js";
     const box = document.getElementById("msg");
-    document.getElementById("f").onsubmit = async (e) => {
+    const form = document.getElementById("f");
+    form.onsubmit = async (e) => {
       e.preventDefault();
-      const d = Object.fromEntries(new FormData(e.target));
+      const btn = form.querySelector("button");
+      if (btn.disabled) return; // ignore repeated submissions while waiting
+      const d = Object.fromEntries(new FormData(form));
+      const label = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Logging in\u2026";
       try {
-        const data = await login(d.email.trim(), d.password);
-        sessionStorage.setItem("token", data.access_token ?? ""); // TODO: match what the backend actually returns
+        await loginAndStore(d.email.trim(), d.password); // throws if there is no valid access_token
         location.href = HOME_PAGE;
-      } catch (err) { showMessage(box, err.message, true); }
+      } catch (err) {
+        showMessage(box, err.message, true); // stay on the login page
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
     };
   </script>
 </body>
