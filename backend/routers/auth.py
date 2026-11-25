@@ -1,10 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
+
+from datetime import datetime, UTC, timedelta
 
 from database import get_db
 from schemas.user import UserCreate, RegistrationResponse
 from crud.user import get_user_by_email, create_user
-from security import hash_password
+from crud.email_verification_token import create_verification_token
+from security import hash_password, generate_verification_token, hash_verification_token
+from config import settings
+from email_service import send_verification_email
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -18,6 +24,28 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
     
     hashed_password = hash_password(user_data.password)
 
-    new_user = create_user(user_data.email, user_data.first_name, user_data.last_name, hashed_password, db)
+    try:
+        new_user = create_user(user_data.email, user_data.first_name, user_data.last_name, hashed_password, db)
+        db.flush()
 
-    raise HTTPException(status_code=501, detail="Registration not fully implemented yet")
+        raw_token = generate_verification_token()
+        hashed_token = hash_verification_token(raw_token)
+        expires_at = datetime.now(UTC) + timedelta(minutes=settings.email_verification_expire_minutes)
+
+        create_verification_token(new_user.id, hashed_token, expires_at, db)
+
+        db.commit()
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
+    verification_url = f"{settings.frontend_base_url}/verify-email.html?token={raw_token}"
+
+    try:
+        send_verification_email(user_data.email, verification_url)
+
+    except OSError:
+        raise HTTPException(status_code=503, detail="Your account was created, but we could not send the verification email. Please contact the project team.")
+
+    return RegistrationResponse(message="Account created. Check your email to verify your account before logging in.")
