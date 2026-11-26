@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
+from psycopg.errors import UniqueViolation
 
 from datetime import datetime, UTC, timedelta
 
@@ -35,6 +36,13 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
         create_verification_token(new_user.id, hashed_token, expires_at, db)
 
         db.commit()
+
+    except IntegrityError as error:
+        db.rollback()
+        if isinstance(error.orig, UniqueViolation):
+            if error.orig.diag.constraint_name == "users_email_key":
+                raise HTTPException(status_code=409, detail="An account with that email already exists")       
+        raise
 
     except SQLAlchemyError:
         db.rollback()
