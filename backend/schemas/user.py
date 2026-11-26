@@ -26,3 +26,12 @@ class UserCreate(BaseModel):
 
 class RegistrationResponse(BaseModel):
     message: str
+
+class EmailVerificationRequest(BaseModel):
+    token: str = Field(min_length=1)
+
+    model_config = ConfigDict(extra="forbid")
+
+class EmailVerificationResponse(BaseModel):
+    message: str
+    

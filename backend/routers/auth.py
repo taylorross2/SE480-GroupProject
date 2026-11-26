@@ -5,9 +5,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from datetime import datetime, UTC, timedelta
 
 from database import get_db
-from schemas.user import UserCreate, RegistrationResponse
-from crud.user import get_user_by_email, create_user
-from crud.email_verification_token import create_verification_token
+from schemas.user import UserCreate, RegistrationResponse, EmailVerificationRequest, EmailVerificationResponse
+from crud.user import get_user_by_email, create_user, get_user_by_id
+from crud.email_verification_token import create_verification_token, get_verification_token_by_hash
 from security import hash_password, generate_verification_token, hash_verification_token
 from config import settings
 from email_service import send_verification_email
@@ -49,3 +49,36 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=503, detail="Your account was created, but we could not send the verification email. Please contact the project team.")
 
     return RegistrationResponse(message="Account created. Check your email to verify your account before logging in.")
+
+@router.post(path="/verify-email", response_model=EmailVerificationResponse, status_code=200)
+def verify_email(email_verification_request: EmailVerificationRequest, db: Session = Depends(get_db)):
+    hashed_token = hash_verification_token(email_verification_request.token)
+
+    try:
+        token_record = get_verification_token_by_hash(hashed_token, db)
+
+        if token_record is None:
+            raise HTTPException(status_code=400, detail="Invalid verification link")
+
+        if token_record.expires_at <= datetime.now(UTC):
+            raise HTTPException(status_code=400, detail="This verification link is expired")
+
+        if token_record.been_used:
+            raise HTTPException(status_code=400, detail="This verification link has already been used")
+
+        user_record = get_user_by_id(token_record.user_id, db)
+
+        if user_record is None:
+            raise HTTPException(status_code=400, detail="Invalid verification link")
+
+    
+        user_record.is_verified = True
+        token_record.been_used = True
+
+        db.commit()
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
+    return EmailVerificationResponse(message="Your account has been verified, you may close this page")
