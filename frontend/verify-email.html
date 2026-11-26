@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer"> <!-- keep the emailed token out of Referer headers -->
+  <title>Verify email | Student Textbook and Item Exchange Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><a class="brand" href="login.html"><img src="logo.png" alt="St. Cloud State University logo"><span>Student Textbook and Item Exchange Marketplace</span></a></header>
+  <main>
+    <h1>Email verification</h1>
+    <div id="msg" role="status">Verifying your email...</div>
+    <p id="next" hidden><a href="login.html">Go to log in</a></p>
+  </main>
+  <script type="module">
+    import { verifyEmail, showMessage } from "./auth.js";
+    const box = document.getElementById("msg");
+    const next = document.getElementById("next");
+    // The emailed link looks like verify-email.html?token=...
+    const token = (new URLSearchParams(location.search).get("token") || "").trim();
+
+    async function run() {
+      if (!token || token.length > 512) return showMessage(box, "This verification link is missing or invalid.", true);
+      try {
+        const data = await verifyEmail(token); // sends ONLY { token } to POST /auth/verify-email
+        showMessage(box, typeof data?.message === "string" && data.message ? data.message : "Your email is verified.");
+        next.hidden = false; // show the link to log in
+      } catch (err) {
+        showMessage(box, err.message, true);
+      }
+    }
+    run();
+  </script>
+</body>
+</html>
