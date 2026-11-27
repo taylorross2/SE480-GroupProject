@@ -2,7 +2,7 @@
 // While the backend is not merged, USE_MOCK = true fakes the responses in the browser.
 // When the backend is ready: set USE_MOCK = false and check API_BASE with the backend teammate.
 
-export const USE_MOCK = true;
+export const USE_MOCK = false;
 export const API_BASE = "http://localhost:8000"; // TODO: confirm backend address (and that it allows CORS from this site)
 export const HOME_PAGE = "index.html";           // where to go after a successful login
 export const CAMPUS_DOMAIN = "@go.stcloudstate.edu";             // TODO: set to the real SCSU email domain
