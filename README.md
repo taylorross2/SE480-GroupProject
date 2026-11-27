@@ -4,7 +4,7 @@ SE 480 group project: a web application for students at St. Cloud State Universi
 
 ## Project status
 
-Created a /health endpoint to test fastapi connection, set up db connection, created a model and db table for users.
+Registration and email verification implemented.
 
 ## Planned core features
 
