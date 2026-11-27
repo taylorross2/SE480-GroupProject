@@ -4,7 +4,7 @@ SE 480 group project: a web application for students at St. Cloud State Universi
 
 ## Project status
 
-Initial planning and repository setup. The features below describe the intended scope, not completed functionality.
+Registration and email verification implemented.
 
 ## Planned core features
 
