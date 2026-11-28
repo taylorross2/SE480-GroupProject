@@ -19,6 +19,10 @@ Initial setup. Planned technologies are HTML and CSS, with JavaScript where need
 - Agree on endpoint methods, URLs, field names, and request formats before connecting a page.
 - Specify empty results, validation errors, unauthorized access, and successful submission behavior.
 
+## Start frontend with
+
+- python -m http.server 5500 --bind 127.0.0.1
+
 ## Local setup documentation to add
 
 - How to start the application and open the pages locally.
