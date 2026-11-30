@@ -6,12 +6,15 @@ from psycopg.errors import UniqueViolation
 from datetime import datetime, UTC, timedelta
 
 from database import get_db
-from schemas.user import UserCreate, RegistrationResponse, EmailVerificationRequest, EmailVerificationResponse
+from schemas.user import UserCreate, RegistrationResponse, EmailVerificationRequest, EmailVerificationResponse, LoginRequest, TokenResponse, UserResponse
 from crud.user import get_user_by_email, create_user, get_user_by_id
 from crud.email_verification_token import create_verification_token, get_verification_token_by_hash
 from security import hash_password, generate_verification_token, hash_verification_token
 from config import settings
 from email_service import send_verification_email
+from dependencies import get_current_user
+from models.user import User
+from security import DUMMY_PASSWORD_HASH, create_access_token, verify_password
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -90,3 +93,45 @@ def verify_email(email_verification_request: EmailVerificationRequest, db: Sessi
         raise
 
     return EmailVerificationResponse(message="Your account has been verified, you may close this page")
+
+@router.post("/login", response_model=TokenResponse)
+def login(
+    login_data: LoginRequest,
+    db: Session = Depends(get_db),
+):
+    user = get_user_by_email(login_data.email, db)
+
+    stored_hash = (
+        user.hashed_password
+        if user is not None
+        else DUMMY_PASSWORD_HASH
+    )
+
+    password_matches = verify_password(
+        login_data.password,
+        stored_hash,
+    )
+
+    if user is None or not password_matches:
+        raise HTTPException(
+            status_code=401,
+            detail="Email or password is incorrect",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not user.is_verified:
+        raise HTTPException(
+            status_code=403,
+            detail="Please verify your email before logging in",
+        )
+
+    return TokenResponse(
+        access_token=create_access_token(user.id),
+    )
+
+
+@router.get("/me", response_model=UserResponse)
+def read_current_user(
+    current_user: User = Depends(get_current_user),
+):
+    return current_user

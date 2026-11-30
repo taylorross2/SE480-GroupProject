@@ -1,10 +1,12 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator, ConfigDict
 
+from models.user import UserRole
+
 class UserCreate(BaseModel):
     email: EmailStr
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
-    password: str = Field(min_length=6, max_length=64)
+    password: str = Field(min_length=8, max_length=64)
 
     model_config = ConfigDict(extra="forbid")
 
@@ -34,4 +36,23 @@ class EmailVerificationRequest(BaseModel):
 
 class EmailVerificationResponse(BaseModel):
     message: str
-    
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=64)
+
+    model_config = ConfigDict(extra="forbid")
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+class UserResponse(BaseModel):
+    id: int
+    email: EmailStr
+    first_name: str
+    last_name: str
+    is_verified: bool
+    role: UserRole
+
+    model_config = ConfigDict(from_attributes=True)
