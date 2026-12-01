@@ -7,6 +7,7 @@ from database import Base, engine
 # we will not reference the model, but must load it to include its metadata.
 from models.user import User
 from models.email_verification_token import EmailVerificationToken
+from models.listing import Listing
 from config import settings
 
 config = context.config
