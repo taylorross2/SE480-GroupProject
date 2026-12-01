@@ -12,11 +12,22 @@ from pydantic import (
 
 
 Title = Annotated[str, Field(min_length=1, max_length=150)]
-Description = Annotated[str, Field(min_length=1, max_length=3000)]
+
+Description = Annotated[
+    str,
+    Field(min_length=1, max_length=3000),
+]
+
 Price = Annotated[
     Decimal,
-    Field(ge=0, max_digits=10, decimal_places=2, allow_inf_nan=False),
+    Field(
+        ge=0,
+        max_digits=10,
+        decimal_places=2,
+        allow_inf_nan=False,
+    ),
 ]
+
 Course = Annotated[str, Field(max_length=50)]
 
 
@@ -24,13 +35,20 @@ class ListingInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     @field_validator(
-        "title", "description", mode="before", check_fields=False
+        "title",
+        "description",
+        mode="before",
+        check_fields=False,
     )
     @classmethod
     def trim_text(cls, value: object) -> object:
         return value.strip() if isinstance(value, str) else value
 
-    @field_validator("course", mode="before", check_fields=False)
+    @field_validator(
+        "course",
+        mode="before",
+        check_fields=False,
+    )
     @classmethod
     def normalize_course(cls, value: object) -> object:
         if isinstance(value, str):
@@ -55,9 +73,21 @@ class ListingUpdate(ListingInput):
     @model_validator(mode="after")
     def reject_null_required_fields(self) -> Self:
         for name in ("title", "description", "price", "is_sold"):
-            if name in self.model_fields_set and getattr(self, name) is None:
+            if (
+                name in self.model_fields_set
+                and getattr(self, name) is None
+            ):
                 raise ValueError(f"{name} cannot be null")
+
         return self
+
+
+class ListingPhotoResponse(BaseModel):
+    id: int
+    position: int
+    photo_url: str
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ListingResponse(BaseModel):
@@ -68,7 +98,7 @@ class ListingResponse(BaseModel):
     price: Decimal
     course: str | None
     is_sold: bool
-    photo_url: str | None
+    photos: list[ListingPhotoResponse]
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

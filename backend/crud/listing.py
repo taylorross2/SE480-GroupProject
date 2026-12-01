@@ -3,7 +3,7 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from models.listing import Listing
+from models.listing import Listing, ListingPhoto
 
 
 def get_listing_by_id(
@@ -40,19 +40,28 @@ def get_listings(
 
     if search and search.strip():
         term = search.strip()
+
         query = query.where(
             or_(
                 Listing.title.icontains(term, autoescape=True),
-                Listing.description.icontains(term, autoescape=True),
+                Listing.description.icontains(
+                    term,
+                    autoescape=True,
+                ),
                 Listing.course.icontains(term, autoescape=True),
             )
         )
 
     if course and course.strip():
-        query = query.where(Listing.course == course.strip().upper())
+        query = query.where(
+            Listing.course == course.strip().upper()
+        )
 
     query = (
-        query.order_by(Listing.created_at.desc(), Listing.id.desc())
+        query.order_by(
+            Listing.created_at.desc(),
+            Listing.id.desc(),
+        )
         .limit(limit)
         .offset(offset)
     )
@@ -65,8 +74,14 @@ def create_listing(
     seller_id: int,
     db: Session,
 ) -> Listing:
-    listing = Listing(seller_id=seller_id, **data)
+    listing = Listing(
+        seller_id=seller_id,
+        photos=[],
+        **data,
+    )
+
     db.add(listing)
+
     return listing
 
 
@@ -78,3 +93,37 @@ def update_listing(
         setattr(listing, field, value)
 
     return listing
+
+
+def add_listing_photos(
+    listing: Listing,
+    filenames: list[str],
+) -> None:
+    next_position = max(
+        (photo.position for photo in listing.photos),
+        default=-1,
+    ) + 1
+
+    for position, filename in enumerate(
+        filenames,
+        start=next_position,
+    ):
+        listing.photos.append(
+            ListingPhoto(
+                filename=filename,
+                position=position,
+            )
+        )
+
+
+def get_listing_photo(
+    listing_id: int,
+    photo_id: int,
+    db: Session,
+) -> ListingPhoto | None:
+    query = select(ListingPhoto).where(
+        ListingPhoto.listing_id == listing_id,
+        ListingPhoto.id == photo_id,
+    )
+
+    return db.scalar(query)
