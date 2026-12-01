@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listing | Student Textbook and Item Exchange Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="hdr"></header>
+  <main>
+    <div id="msg" role="status"></div>
+    <div id="view"></div>
+  </main>
+  <script type="module">
+    import { requireLogin, renderHeader, esc, money } from "./common.js";
+    import { showMessage } from "./auth.js";
+    import * as api from "./listings-api.js";
+
+    const id = new URLSearchParams(location.search).get("id");
+    const box = document.getElementById("msg"), view = document.getElementById("view");
+
+    async function show() {
+      try {
+        const [l, mine] = await Promise.all([api.getListing(id), api.getMyListings()]);
+        const owner = mine.some((x) => String(x.id) === String(l.id)); // owner controls only for your own listings
+        const sold = l.is_sold;
+        view.innerHTML = `<p><a href="listings.html">Back to listings</a></p><div class="detail">
+          <div>${(l.photos || []).map((p) => `<img class="photo" style="margin-bottom:12px" alt="Photo of ${esc(l.title)}" data-src="${esc(p.photo_url)}">`).join("") || '<div class="photo">No photo</div>'}</div>
+          <div><h1>${esc(l.title)}</h1>
+            <p class="price">${money(l.price)} ${sold ? '<span class="tag sold">Sold</span>' : ""}</p>
+            <p class="meta">${l.course ? "Course: " + esc(l.course) : "No course listed"}</p>
+            <p style="white-space:pre-wrap">${esc(l.description)}</p>
+            ${owner ? `<div class="row">
+              <a class="btn" style="display:grid;place-items:center;text-decoration:none" href="listing-form.html?id=${encodeURIComponent(l.id)}">Edit</a>
+              ${sold ? "" : '<button class="btn alt" id="sold">Mark as sold</button>'}
+              <button class="btn bad" id="del">Delete</button></div>` : ""}</div></div>`;
+        view.querySelectorAll("img[data-src]").forEach((img) => api.loadPhoto(img, img.dataset.src));
+        const act = (btnId, fn) => { const b = document.getElementById(btnId); if (b) b.onclick = async () => { b.disabled = true; try { await fn(); } catch (err) { showMessage(box, err.message, true); b.disabled = false; } }; };
+        act("sold", async () => { await api.updateListing(l.id, { is_sold: true }); show(); });
+        act("del", async () => { if (!confirm("Delete this listing?")) throw new Error("Delete cancelled."); await api.deleteListing(l.id); location.href = "listings.html?mine=1"; });
+      } catch (err) { showMessage(box, err.message, true); }
+    }
+
+    if (requireLogin()) { renderHeader(); show(); }
+  </script>
+</body>
+</html>

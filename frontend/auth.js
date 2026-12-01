@@ -4,7 +4,7 @@
 
 export const USE_MOCK = false;
 export const API_BASE = "http://localhost:8000"; // TODO: confirm backend address (and that it allows CORS from this site)
-export const HOME_PAGE = "index.html";           // where to go after a successful login
+export const HOME_PAGE = "listings.html";           // where to go after a successful login
 export const CAMPUS_DOMAIN = "@go.stcloudstate.edu";             // TODO: set to the real SCSU email domain
 
 // Show a message using textContent (never innerHTML) so server text can't inject HTML.

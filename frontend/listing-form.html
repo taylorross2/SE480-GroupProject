@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sell an item | Student Textbook and Item Exchange Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="hdr"></header>
+  <main>
+    <h1 id="title">Sell an item</h1>
+    <div id="msg" role="status"></div>
+    <form id="f">
+      <label>Title<input name="title" required></label>
+      <label>Description<textarea name="description" rows="4" required></textarea></label>
+      <label>Price ($)<input name="price" type="number" min="0" step="0.01" required></label>
+      <label>Course (optional)<input name="course" placeholder="e.g. MATH 151"></label>
+      <div id="existing"></div>
+      <label>Photos (1 to 10 JPEG or PNG images)<input name="photos" type="file" accept="image/jpeg,image/png" multiple></label>
+      <button class="btn" type="submit">Post listing</button>
+    </form>
+  </main>
+  <script type="module">
+    import { requireLogin, renderHeader, esc } from "./common.js";
+    import { showMessage } from "./auth.js";
+    import * as api from "./listings-api.js";
+
+    const id = new URLSearchParams(location.search).get("id"); // present when editing
+    const box = document.getElementById("msg"), f = document.getElementById("f"), el = f.elements;
+    let existing = [];
+
+    function drawPhotos() {
+      const holder = document.getElementById("existing");
+      holder.innerHTML = existing.length ? `<p class="meta">Current photos</p><div class="row">${existing.map((p) => `<div><img class="photo" style="width:96px" alt="" data-src="${esc(p.photo_url)}"><button type="button" class="btn alt" data-rm="${esc(p.id)}">Remove</button></div>`).join("")}</div>` : "";
+      holder.querySelectorAll("img").forEach((img) => api.loadPhoto(img, img.dataset.src));
+      holder.querySelectorAll("[data-rm]").forEach((b) => b.onclick = async () => {
+        try { await api.deletePhoto(id, b.dataset.rm); existing = existing.filter((p) => String(p.id) !== b.dataset.rm); drawPhotos(); }
+        catch (err) { showMessage(box, err.message, true); }
+      });
+    }
+
+    function check(data, files) {
+      if (!data.title || !data.description) return "Enter a title and a description.";
+      if (!Number.isFinite(data.price) || data.price < 0) return "Enter a valid price.";
+      if (files.length + existing.length < 1) return "Add at least one photo.";
+      if (files.length + existing.length > api.MAX_PHOTOS) return "A listing can have at most " + api.MAX_PHOTOS + " photos.";
+      for (const x of files) {
+        if (!["image/jpeg", "image/png"].includes(x.type)) return x.name + " must be a JPEG or PNG image.";
+        if (x.size > api.MAX_PHOTO_MB * 1024 * 1024) return x.name + " is larger than " + api.MAX_PHOTO_MB + " MB.";
+      }
+      return "";
+    }
+
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = f.querySelector("button[type=submit]");
+      if (btn.disabled) return; // ignore repeated submissions
+      const d = Object.fromEntries(new FormData(f)), files = [...el.photos.files];
+      const data = { title: d.title.trim(), description: d.description.trim(), price: Number(d.price) };
+      if (d.course.trim()) data.course = d.course.trim();
+      const problem = check(data, files);
+      if (problem) return showMessage(box, problem, true);
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = "Saving\u2026";
+      try {
+        let listingId = id;
+        if (id) { await api.updateListing(id, data); if (files.length) await api.addPhotos(id, files); }
+        else listingId = (await api.createListing(data, files)).id; // one request: fields + photos
+        location.href = "listing.html?id=" + encodeURIComponent(listingId);
+      } catch (err) {
+        showMessage(box, err.message, true);
+      } finally { btn.disabled = false; btn.textContent = label; }
+    };
+
+    async function init() {
+      if (!requireLogin()) return;
+      renderHeader();
+      if (!id) return;
+      document.getElementById("title").textContent = "Edit listing";
+      f.querySelector("button[type=submit]").textContent = "Save changes";
+      try {
+        const l = await api.getListing(id);
+        el.title.value = l.title; el.description.value = l.description; el.price.value = l.price; el.course.value = l.course || "";
+        existing = l.photos || []; drawPhotos();
+      } catch (err) { showMessage(box, err.message, true); }
+    }
+    init();
+  </script>
+</body>
+</html>
