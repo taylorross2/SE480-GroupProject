@@ -3,7 +3,7 @@
 // ASSUMPTIONS to confirm with the backend teammate are marked "CONFIRM".
 import { API_BASE } from "./auth.js";
 
-export const USE_MOCK = true;
+export const USE_MOCK = false; // real backend (set to true to use fake data in the browser)
 export const MAX_PHOTOS = 10;
 export const MAX_PHOTO_MB = 5; // CONFIRM: backend photo size limit
 
@@ -34,6 +34,12 @@ export function createListing(data, files) { // one multipart request: "data" = 
 export const updateListing = (id, data) => req("PATCH", `/listings/${id}`, data); // to mark sold, send { is_sold: true } (CONFIRM)
 export const deleteListing = (id) => req("DELETE", `/listings/${id}`);
 export const deletePhoto = (id, photoId) => req("DELETE", `/listings/${id}/photos/${photoId}`);
+export const getMe = () => req("GET", "/auth/me"); // the logged-in user; we use its id to check ownership
+export function replacePhoto(id, photoId, file) { // PUT multipart with one file in the field "file"
+  const form = new FormData();
+  form.append("file", file);
+  return req("PUT", `/listings/${id}/photos/${photoId}`, form);
+}
 export function addPhotos(id, files) { // multipart field "photos" (several files allowed)
   const form = new FormData();
   files.forEach((f) => form.append("photos", f));
@@ -45,7 +51,7 @@ export async function loadPhoto(img, photoUrl) {
   try {
     if (photoUrl.startsWith("data:")) { img.src = photoUrl; return; } // mock photos
     const url = photoUrl.startsWith("http") ? photoUrl : API_BASE + photoUrl; // CONFIRM: photo_url may be a path or a full URL
-    const res = await fetch(url, { headers: { Authorization: "Bearer " + sessionStorage.getItem("token") } });
+    const res = await fetch(url, { cache: "no-store", headers: { Authorization: "Bearer " + sessionStorage.getItem("token") } });
     if (res.ok) img.src = URL.createObjectURL(await res.blob());
   } catch { /* leave the image blank */ }
 }
@@ -64,6 +70,7 @@ async function mock(method, path, body) {
   await new Promise((r) => setTimeout(r, 100));
   const d = mockDb(), save = () => localStorage.setItem(KEY, JSON.stringify(d));
   const [p, qs] = path.split("?"), q = new URLSearchParams(qs || "");
+  if (p === "/auth/me") return { id: ME, email: "student@campus.edu" };
   const m = p.match(/^\/listings(?:\/(mine|\d+))?(?:\/photos(?:\/(\d+))?)?$/);
   if (!m) throw new Error("Unknown mock route");
   const [, which, photoId] = m, isPhotos = p.includes("/photos");
@@ -92,5 +99,11 @@ async function mock(method, path, body) {
   if (method === "DELETE" && !isPhotos) { own(); d.items = d.items.filter((l) => l !== item); save(); return null; }
   if (method === "POST" && isPhotos) { own(); await addFiles(item, body.getAll("photos")); save(); return item; }
   if (method === "DELETE" && isPhotos) { own(); item.photos = item.photos.filter((x) => x.id !== Number(photoId)); save(); return null; }
+  if (method === "PUT" && isPhotos) {
+    own(); const f = body.get("file"), ph = item.photos.find((x) => x.id === Number(photoId));
+    if (!ph) throw new Error("Photo not found.");
+    if (!["image/jpeg", "image/png"].includes(f.type)) throw new Error("Photos must be JPEG or PNG.");
+    ph.photo_url = await readFile(f); save(); return item;
+  }
   throw new Error("Unknown mock route");
 }

@@ -22,8 +22,8 @@
 
     async function show() {
       try {
-        const [l, mine] = await Promise.all([api.getListing(id), api.getMyListings()]);
-        const owner = mine.some((x) => String(x.id) === String(l.id)); // owner controls only for your own listings
+        const [l, me] = await Promise.all([api.getListing(id), api.getMe()]);
+        const owner = String(l.seller_id) === String(me.id); // you own it when seller_id matches your id from /auth/me
         const sold = l.is_sold;
         view.innerHTML = `<p><a href="listings.html">Back to listings</a></p><div class="detail">
           <div>${(l.photos || []).map((p) => `<img class="photo" style="margin-bottom:12px" alt="Photo of ${esc(l.title)}" data-src="${esc(p.photo_url)}">`).join("") || '<div class="photo">No photo</div>'}</div>
