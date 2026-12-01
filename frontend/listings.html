@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browse listings | Student Textbook and Item Exchange Marketplace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="hdr"></header>
+  <main>
+    <h1 id="title">Browse listings</h1>
+    <div id="msg" role="status"></div>
+    <form class="filters" id="f">
+      <label>Search<input name="search" placeholder="Title or description"></label>
+      <label>Course<input name="course" placeholder="e.g. MATH 151"></label>
+      <button class="btn">Search</button>
+    </form>
+    <div id="results" aria-live="polite"></div>
+  </main>
+  <script type="module">
+    import { requireLogin, renderHeader, esc, money } from "./common.js";
+    import { showMessage } from "./auth.js";
+    import * as api from "./listings-api.js";
+
+    const mine = new URLSearchParams(location.search).has("mine");
+    const box = document.getElementById("msg"), grid = document.getElementById("results"), form = document.getElementById("f");
+
+    const card = (l) => {
+      const p = (l.photos || [])[0];
+      return `<a class="card" href="listing.html?id=${encodeURIComponent(l.id)}">
+        ${p ? `<img class="photo" alt="" data-src="${esc(p.photo_url)}">` : `<div class="photo">No photo</div>`}
+        <div class="body"><h2>${esc(l.title)}</h2><div class="price">${money(l.price)}</div>
+        <div class="meta">${esc(l.course || "")}</div>${l.is_sold ? '<span class="tag sold">Sold</span>' : ""}</div></a>`;
+    };
+
+    async function load() {
+      try {
+        const d = Object.fromEntries(new FormData(form));
+        const list = mine ? await api.getMyListings() : await api.getListings(d.search.trim(), d.course.trim());
+        grid.innerHTML = list.length ? `<div class="grid">${list.map(card).join("")}</div>`
+          : `<p>${mine ? 'You have no listings yet. <a href="listing-form.html">Post your first item</a>.' : "No results found. Try a different search or course."}</p>`;
+        grid.querySelectorAll("img[data-src]").forEach((img) => api.loadPhoto(img, img.dataset.src));
+      } catch (err) { showMessage(box, err.message, true); }
+    }
+
+    if (requireLogin()) {
+      renderHeader();
+      document.getElementById("title").textContent = mine ? "My listings" : "Browse listings";
+      form.hidden = mine;
+      form.onsubmit = (e) => { e.preventDefault(); load(); };
+      load();
+    }
+  </script>
+</body>
+</html>
