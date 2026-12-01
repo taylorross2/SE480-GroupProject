@@ -10,3 +10,4 @@ env/
 # Python caches and generated test output
 __pycache__/
 
+backend/uploads/
